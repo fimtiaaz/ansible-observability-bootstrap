@@ -1,0 +1,27 @@
+---
+- name: Verify services and ports
+  hosts: bootstrap
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Check Docker is running
+      ansible.builtin.service_facts:
+    - name: Assert docker active
+      ansible.builtin.assert:
+        that: "'docker.service' in services and services['docker.service'].state == 'running'"
+        fail_msg: "Docker is not running"
+
+    - name: Check Node Exporter port
+      ansible.builtin.wait_for:
+        host: "{{ inventory_hostname }}"
+        port: "{{ node_exporter_port }}"
+        timeout: 5
+      delegate_to: localhost
+
+    - name: Curl node exporter metrics (basic smoke)
+      ansible.builtin.command: "curl -s http://127.0.0.1:{{ node_exporter_port }}/metrics | head -n 5"
+      register: metrics
+      changed_when: false
+    - debug:
+        var: metrics.stdout_lines
+

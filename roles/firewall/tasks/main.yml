@@ -1,0 +1,42 @@
+---
+- name: Use firewalld on RedHat family
+  when: ansible_facts['os_family'] == "RedHat" and enable_firewalld
+  block:
+    - name: Ensure firewalld present
+      yum:
+        name: firewalld
+        state: present
+    - name: Enable + start firewalld
+      service:
+        name: firewalld
+        enabled: yes
+        state: started
+    - name: Open node exporter port
+      ansible.posix.firewalld:
+        port: "{{ node_exporter_port }}/tcp"
+        permanent: yes
+        immediate: yes
+        state: enabled
+
+- name: Use ufw on Debian family (fallback)
+  when: ansible_facts['os_family'] == "Debian" and not enable_firewalld
+  block:
+    - name: Ensure ufw present
+      apt:
+        name: ufw
+        state: present
+        update_cache: yes
+    - name: Allow SSH
+      community.general.ufw:
+        rule: allow
+        name: OpenSSH
+    - name: Allow node exporter
+      community.general.ufw:
+        rule: allow
+        port: "{{ node_exporter_port }}"
+        proto: tcp
+    - name: Enable ufw
+      community.general.ufw:
+        state: enabled
+        policy: allow
+

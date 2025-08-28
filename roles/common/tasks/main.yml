@@ -1,0 +1,40 @@
+---
+- name: Ensure apt/yum cache is updated (Debian)
+  ansible.builtin.apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Ensure dnf/yum cache is updated (RedHat)
+  ansible.builtin.yum:
+    update_cache: yes
+  when: ansible_facts['os_family'] == "RedHat"
+
+- name: Install baseline packages
+  package:
+    name: "{{ common_packages }}"
+    state: present
+
+- name: Enable time sync (chrony/systemd-timesyncd)
+  block:
+    - name: Ensure chrony present (RHEL)
+      yum:
+        name: chrony
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"
+    - name: Enable chronyd if present
+      service:
+        name: chronyd
+        enabled: yes
+        state: started
+      when: ansible_facts['os_family'] == "RedHat"
+
+- name: Drop simple hardening sysctl
+  ansible.builtin.template:
+    src: 99-hardening.conf.j2
+    dest: /etc/sysctl.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload sysctl
+	

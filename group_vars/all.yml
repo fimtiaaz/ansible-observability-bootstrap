@@ -1,0 +1,33 @@
+# === Global vars ===
+bootstrap_users:
+  - name: devops
+    uid: 1001
+    groups: ["wheel","docker"]
+    ssh_key: "ssh-ed25519 AAAA...your_public_key_here"
+  - name: readonly
+    uid: 1002
+    groups: []
+    ssh_key: "ssh-ed25519 AAAA...another_key"
+
+common_packages:
+  - vim
+  - htop
+  - curl
+  - wget
+  - git
+  - unzip
+  - tar
+
+enable_firewalld: true     # If false and Ubuntu, role will use ufw
+
+docker_daemon_config:
+  log-driver: "json-file"
+  log-opts:
+    max-size: "10m"
+    max-file: "3"
+  exec-opts: ["native.cgroupdriver=systemd"]
+
+# Node Exporter
+node_exporter_version: "1.8.2"
+node_exporter_port: 9100
+
